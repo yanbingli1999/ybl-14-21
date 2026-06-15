@@ -1,4 +1,4 @@
-import { CandyType, Station, Train, BOARD_SIZE } from '@/types';
+import { CandyType, Station, Train, BOARD_SIZE, QualityGrade } from '@/types';
 
 export const CANDY_CONFIG: Record<CandyType, { name: string; color: string; points: number; emoji: string }> = {
   strawberry: { name: '草莓糖', color: '#FF6B9D', points: 10, emoji: '🍓' },
@@ -58,6 +58,45 @@ export const INITIAL_TRAIN: Train = {
     { id: 'car-4', candyType: 'blueberry', capacity: 20, currentLoad: 0 },
     { id: 'car-5', candyType: 'grape', capacity: 20, currentLoad: 0 },
   ],
+};
+
+export const QUALITY_GRADE_CONFIG: Record<QualityGrade, {
+  minScore: number;
+  color: string;
+  emoji: string;
+  coinMultiplier: number;
+  stationDiscountRate: number;
+  bonusCoins: number;
+  description: string;
+}> = {
+  SSS: { minScore: 90, color: '#FF1493', emoji: '💎', coinMultiplier: 2.0, stationDiscountRate: 0, bonusCoins: 200, description: '传奇品质！顶级工艺' },
+  SS:  { minScore: 80, color: '#FFD700', emoji: '🏆', coinMultiplier: 1.6, stationDiscountRate: 0, bonusCoins: 120, description: '超高品质！金牌制造' },
+  S:   { minScore: 70, color: '#9B59B6', emoji: '⭐', coinMultiplier: 1.3, stationDiscountRate: 0, bonusCoins: 60,  description: '优秀品质！超出预期' },
+  A:   { minScore: 60, color: '#4D96FF', emoji: '👍', coinMultiplier: 1.1, stationDiscountRate: 0, bonusCoins: 20,  description: '良好品质，稳定可靠' },
+  B:   { minScore: 45, color: '#6BCB77', emoji: '✅', coinMultiplier: 1.0, stationDiscountRate: 0, bonusCoins: 0,   description: '合格品质，符合标准' },
+  C:   { minScore: 30, color: '#FF9F43', emoji: '⚠️', coinMultiplier: 0.85, stationDiscountRate: 0.1, bonusCoins: 0, description: '勉强合格，略有瑕疵' },
+  D:   { minScore: 0,  color: '#FF4757', emoji: '❌', coinMultiplier: 0.6, stationDiscountRate: 0.25, bonusCoins: 0,  description: '不合格！严重压价' },
+};
+
+export const QUALITY_WEIGHTS = {
+  AVG_MATCH_LENGTH: 0.3,
+  MAX_MATCH_LENGTH: 0.2,
+  MAX_COMBO: 0.25,
+  SPECIAL_USAGE: 0.15,
+  TOTAL_MATCHES: 0.1,
+};
+
+export const INSPECTION_CONFIG = {
+  SAMPLE_COUNT_BASIC: 5,
+  SAMPLE_COUNT_PREMIUM: 12,
+  COST_BASIC: 20,
+  COST_PREMIUM: 60,
+  ACCURACY_BASIC: 0.6,
+  ACCURACY_PREMIUM: 0.9,
+  QUALITY_PERFECT_CHANCE: 0.2,
+  QUALITY_GOOD_CHANCE: 0.4,
+  QUALITY_NORMAL_CHANCE: 0.3,
+  QUALITY_DEFECTIVE_CHANCE: 0.1,
 };
 
 export const GAME_CONFIG = {

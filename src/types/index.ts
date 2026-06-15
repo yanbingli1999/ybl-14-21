@@ -9,6 +9,8 @@ export type CandyType =
 
 export type SpecialCandyType = 'rainbow' | 'bomb' | null;
 
+export type QualityGrade = 'SSS' | 'SS' | 'S' | 'A' | 'B' | 'C' | 'D';
+
 export interface Candy {
   id: string;
   type: CandyType;
@@ -31,6 +33,43 @@ export interface MatchResult {
   matchType: 'horizontal' | 'vertical' | 'both' | 'special';
   specialGenerated: SpecialCandyType;
   specialPosition: Position | null;
+  hasSpecialCandy: boolean;
+  matchLength: number;
+}
+
+export interface QualityMetrics {
+  avgMatchLength: number;
+  maxMatchLength: number;
+  totalMatches: number;
+  maxCombo: number;
+  specialCandyUsage: number;
+  totalSpecialTriggers: number;
+  qualityScore: number;
+  grade: QualityGrade;
+}
+
+export interface InspectSample {
+  id: string;
+  candyType: CandyType;
+  quality: 'perfect' | 'good' | 'normal' | 'defective';
+}
+
+export interface InspectionResult {
+  sampled: InspectSample[];
+  defectRate: number;
+  estimatedGrade: QualityGrade | null;
+  estimatedQualityScore: number;
+  recommendation: 'dispatch' | 'improve' | 'recall';
+  costSpent: number;
+}
+
+export interface QualityAdjustment {
+  grade: QualityGrade;
+  qualityScore: number;
+  coinMultiplier: number;
+  stationDiscountRate: number;
+  bonusCoins: number;
+  description: string;
 }
 
 export interface Carriage {
@@ -92,6 +131,9 @@ export interface GameState {
   isAnimating: boolean;
   gamePhase: 'playing' | 'dispatching' | 'result' | 'gameover';
   dispatchResult: DispatchResult | null;
+  matchHistory: MatchResult[];
+  specialTriggerCount: number;
+  inspectionResult: InspectionResult | null;
 }
 
 export interface DispatchResult {
@@ -102,6 +144,11 @@ export interface DispatchResult {
   mismatches: OrderItem[];
   correctItems: OrderItem[];
   reputationChange: number;
+  baseReward: number;
+  qualityAdjustment: QualityAdjustment;
+  qualityMetrics: QualityMetrics;
+  finalReward: number;
+  inspectionResult: InspectionResult | null;
 }
 
 export interface StatsStep {

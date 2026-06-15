@@ -28,6 +28,7 @@ import {
 import { loadCandiesToTrain, clearTrain } from '@/engine/loadingSystem';
 import { calculateDispatchResult } from '@/engine/dispatchSystem';
 import { generateOrder } from '@/engine/contractSystem';
+import { performInspection } from '@/engine/qualitySystem';
 import {
   loadProfile,
   saveProfile,
@@ -56,6 +57,9 @@ interface GameStore {
   profile: PlayerProfile;
   stats: AllStats;
   showStats: boolean;
+  matchHistory: MatchResult[];
+  specialTriggerCount: number;
+  inspectionResult: DispatchResult['inspectionResult'];
 
   selectCandy: (pos: Position) => void;
   processSwap: (pos1: Position, pos2: Position) => void;
@@ -67,6 +71,8 @@ interface GameStore {
   closeResult: () => void;
   changeStation: (stationId: string) => void;
   persist: () => void;
+  performQualityInspection: (tier: 'basic' | 'premium') => boolean;
+  clearInspection: () => void;
 }
 
 const useGameStore = create<GameStore>((set, get) => {
@@ -90,6 +96,9 @@ const useGameStore = create<GameStore>((set, get) => {
     profile: initialProfile,
     stats: initialStats,
     showStats: false,
+    matchHistory: [],
+    specialTriggerCount: 0,
+    inspectionResult: null,
 
     persist: () => {
       const s = get();
@@ -126,7 +135,7 @@ const useGameStore = create<GameStore>((set, get) => {
     },
 
     processSwap: (pos1: Position, pos2: Position) => {
-      const { board, moves, isAnimating, gamePhase } = get();
+      const { board, moves, isAnimating, gamePhase, specialTriggerCount } = get();
 
       if (isAnimating || gamePhase !== 'playing' || moves <= 0) return;
 
@@ -146,6 +155,7 @@ const useGameStore = create<GameStore>((set, get) => {
           moves: moves - 1,
           combo: 0,
           isAnimating: true,
+          specialTriggerCount: specialTriggerCount + 1,
         });
 
         setTimeout(() => {
@@ -183,6 +193,7 @@ const useGameStore = create<GameStore>((set, get) => {
       let totalCombo = 0;
       let totalScore = 0;
       let allMatches: MatchResult[] = [];
+      let specialCount = 0;
 
       const processOneRound = (roundIndex: number): Promise<boolean> => {
         return new Promise(resolve => {
@@ -191,10 +202,12 @@ const useGameStore = create<GameStore>((set, get) => {
           if (roundIndex === 0 && initialMatches && initialMatches.length > 0) {
             matches = [...initialMatches];
             const extraSpecials = findSpecialMatches(currentBoard, matches);
+            specialCount += extraSpecials.filter(m => m.matchType === 'special').length;
             matches = [...matches, ...extraSpecials];
           } else {
             matches = findAllMatches(currentBoard);
             const specialMatches = findSpecialMatches(currentBoard, matches);
+            specialCount += specialMatches.filter(m => m.matchType === 'special').length;
             matches = [...matches, ...specialMatches];
           }
 
@@ -243,6 +256,7 @@ const useGameStore = create<GameStore>((set, get) => {
         const { train: newTrain } = loadCandiesToTrain(get().train, candyCounts);
 
         const newMaxCombo = Math.max(get().maxCombo, totalCombo);
+        const specialCountFromMatches = allMatches.filter(m => m.matchType === 'special').length;
 
         set(state => ({
           train: newTrain,
@@ -250,6 +264,8 @@ const useGameStore = create<GameStore>((set, get) => {
           combo: totalCombo,
           maxCombo: newMaxCombo,
           isAnimating: false,
+          matchHistory: [...state.matchHistory, ...allMatches],
+          specialTriggerCount: state.specialTriggerCount + specialCount + specialCountFromMatches,
         }));
 
         get().persist();
@@ -264,13 +280,20 @@ const useGameStore = create<GameStore>((set, get) => {
     },
 
     dispatchTrain: () => {
-      const { train, currentOrder, profile, gamePhase, moves, maxCombo } = get();
+      const { train, currentOrder, profile, gamePhase, moves, maxCombo, matchHistory, specialTriggerCount, inspectionResult } = get();
 
       if (gamePhase !== 'playing' || !currentOrder) return;
 
-      const result = calculateDispatchResult(train, currentOrder);
+      const result = calculateDispatchResult(
+        train,
+        currentOrder,
+        matchHistory,
+        maxCombo,
+        specialTriggerCount,
+        inspectionResult
+      );
 
-      let newCoins = profile.coins + result.reward - result.penalty;
+      let newCoins = profile.coins + result.finalReward - result.penalty;
       newCoins = Math.max(0, newCoins);
       let newReputation = profile.reputation + result.reputationChange;
       newReputation = Math.max(0, newReputation);
@@ -323,6 +346,9 @@ const useGameStore = create<GameStore>((set, get) => {
         moves: GAME_CONFIG.INITIAL_MOVES,
         combo: 0,
         maxCombo: 0,
+        matchHistory: [],
+        specialTriggerCount: 0,
+        inspectionResult: null,
       }));
 
       get().persist();
@@ -348,6 +374,9 @@ const useGameStore = create<GameStore>((set, get) => {
         dispatchResult: null,
         profile,
         stats: loadStats(),
+        matchHistory: [],
+        specialTriggerCount: 0,
+        inspectionResult: null,
       });
 
       clearGameState();
@@ -378,9 +407,46 @@ const useGameStore = create<GameStore>((set, get) => {
         currentStationId: stationId,
         currentOrder: newOrder,
         train: clearTrain(state.train),
+        matchHistory: [],
+        specialTriggerCount: 0,
+        inspectionResult: null,
       }));
 
       get().persist();
+    },
+
+    performQualityInspection: (tier: 'basic' | 'premium'): boolean => {
+      const { train, matchHistory, maxCombo, specialTriggerCount, profile, gamePhase } = get();
+
+      if (gamePhase !== 'playing') return false;
+
+      const result = performInspection(
+        train,
+        matchHistory,
+        maxCombo,
+        specialTriggerCount,
+        profile.coins,
+        tier
+      );
+
+      if (!result) return false;
+
+      const newProfile: PlayerProfile = {
+        ...profile,
+        coins: profile.coins - result.costSpent,
+      };
+      saveProfile(newProfile);
+
+      set({
+        inspectionResult: result,
+        profile: newProfile,
+      });
+
+      return true;
+    },
+
+    clearInspection: () => {
+      set({ inspectionResult: null });
     },
   };
 });

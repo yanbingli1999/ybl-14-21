@@ -5,6 +5,7 @@ import StationOrderPanel from '@/components/Station/StationOrderPanel';
 import StatsPanel from '@/components/StatsPanel/StatsPanel';
 import DispatchResultModal from '@/components/DispatchResultModal/DispatchResultModal';
 import GameOverModal from '@/components/GameOverModal/GameOverModal';
+import QualityLab from '@/components/QualityLab/QualityLab';
 import { getStationProgress } from '@/engine/contractSystem';
 import useGameStore from '@/store/useGameStore';
 import { Train, Candy } from 'lucide-react';
@@ -69,6 +70,14 @@ export default function Home() {
 
             <div>
               <div className="mb-3 flex items-center gap-2 text-gray-600">
+                <span className="text-xl">🔬</span>
+                <span className="font-medium">质检实验室</span>
+              </div>
+              <QualityLab />
+            </div>
+
+            <div>
+              <div className="mb-3 flex items-center gap-2 text-gray-600">
                 <span className="text-xl">📍</span>
                 <span className="font-medium">当前订单</span>
               </div>
@@ -87,6 +96,16 @@ export default function Home() {
             <li>• 完成订单获得信誉，解锁更多车站</li>
             <li>• 4连消生成炸弹糖（范围消除），5连消生成彩虹糖（消除同色）</li>
           </ul>
+          <div className="mt-3 pt-3 border-t border-white/60">
+            <h4 className="font-semibold text-gray-700 mb-2">🏭 品质系统说明</h4>
+            <ul className="text-sm text-gray-600 space-y-1">
+              <li>• 每批糖果会根据<b>消除长度</b>、<b>连击次数</b>、<b>特殊糖参与</b>生成品质等级</li>
+              <li>• 品质等级从高到低：💎SSS → 🏆SS → ⭐S → 👍A → ✅B → ⚠️C → ❌D</li>
+              <li>• <b className="text-green-600">高品质</b>：获得金币倍率加成和额外奖励金币</li>
+              <li>• <b className="text-red-600">低品质</b>：可能被车站压价，减少最终收益</li>
+              <li>• 使用<b className="text-indigo-600">质检实验室</b>抽样检测品质（消耗金币），预估等级后决定是否发车</li>
+            </ul>
+          </div>
         </div>
 
         <footer className="mt-6 text-center text-xs text-gray-400">

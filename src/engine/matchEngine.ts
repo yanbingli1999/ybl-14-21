@@ -186,6 +186,8 @@ export function triggerSpecialCandy(
     matchType: 'special',
     specialGenerated: null,
     specialPosition: null,
+    hasSpecialCandy: true,
+    matchLength: candies.length,
   };
 }
 
@@ -219,12 +221,15 @@ export function findAllMatches(board: (Candy | null)[][]): MatchResult[] {
             specialGenerated = 'bomb';
             specialPosition = { row, col: matchStart + 1 };
           }
+          const hasSpecial = candies.some(c => c.isSpecial);
           matches.push({
             candies,
             positions,
             matchType: 'horizontal',
             specialGenerated,
             specialPosition,
+            hasSpecialCandy: hasSpecial,
+            matchLength: matchCount,
           });
         }
         matchStart = col;
@@ -250,12 +255,15 @@ export function findAllMatches(board: (Candy | null)[][]): MatchResult[] {
         specialGenerated = 'bomb';
         specialPosition = { row, col: matchStart + 1 };
       }
+      const hasSpecial = candies.some(c => c.isSpecial);
       matches.push({
         candies,
         positions,
         matchType: 'horizontal',
         specialGenerated,
         specialPosition,
+        hasSpecialCandy: hasSpecial,
+        matchLength: matchCount,
       });
     }
   }
@@ -287,12 +295,15 @@ export function findAllMatches(board: (Candy | null)[][]): MatchResult[] {
             specialGenerated = 'bomb';
             specialPosition = { row: matchStart + 1, col };
           }
+          const hasSpecial = candies.some(c => c.isSpecial);
           matches.push({
             candies,
             positions,
             matchType: 'vertical',
             specialGenerated,
             specialPosition,
+            hasSpecialCandy: hasSpecial,
+            matchLength: matchCount,
           });
         }
         matchStart = row;
@@ -318,12 +329,15 @@ export function findAllMatches(board: (Candy | null)[][]): MatchResult[] {
         specialGenerated = 'bomb';
         specialPosition = { row: matchStart + 1, col };
       }
+      const hasSpecial = candies.some(c => c.isSpecial);
       matches.push({
         candies,
         positions,
         matchType: 'vertical',
         specialGenerated,
         specialPosition,
+        hasSpecialCandy: hasSpecial,
+        matchLength: matchCount,
       });
     }
   }
@@ -382,6 +396,8 @@ export function findSpecialMatches(board: (Candy | null)[][], matches: MatchResu
               matchType: 'special',
               specialGenerated: null,
               specialPosition: null,
+              hasSpecialCandy: true,
+              matchLength: candies.length,
             });
           }
 
@@ -432,6 +448,8 @@ export function findSpecialMatches(board: (Candy | null)[][], matches: MatchResu
               matchType: 'special',
               specialGenerated: null,
               specialPosition: null,
+              hasSpecialCandy: true,
+              matchLength: candies.length,
             });
           }
         }

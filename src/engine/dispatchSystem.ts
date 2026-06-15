@@ -1,10 +1,15 @@
-import { Train, StationOrder, DispatchResult, OrderItem, CandyType } from '@/types';
+import { Train, StationOrder, DispatchResult, OrderItem, CandyType, MatchResult } from '@/types';
 import { GAME_CONFIG } from '@/data/config';
 import { getCandyLoad } from './loadingSystem';
+import { calculateQualityMetrics, calculateQualityAdjustment } from './qualitySystem';
 
 export function calculateDispatchResult(
   train: Train,
-  order: StationOrder
+  order: StationOrder,
+  matchHistory: MatchResult[],
+  maxCombo: number,
+  specialTriggerCount: number,
+  inspectionResult: DispatchResult['inspectionResult']
 ): DispatchResult {
   const correctItems: OrderItem[] = [];
   const mismatches: OrderItem[] = [];
@@ -37,13 +42,20 @@ export function calculateDispatchResult(
   const matchRate = totalRequired > 0 ? matchPoints / totalRequired : 0;
   const success = matchRate >= 0.8;
 
-  let reward = 0;
+  let baseReward = 0;
   if (success) {
-    reward = order.reward;
+    baseReward = order.reward;
     if (order.isUrgent) {
-      reward += Math.floor(order.reward * GAME_CONFIG.URGENT_BONUS_RATE);
+      baseReward += Math.floor(order.reward * GAME_CONFIG.URGENT_BONUS_RATE);
     }
   }
+
+  const qualityMetrics = calculateQualityMetrics(matchHistory, maxCombo, specialTriggerCount);
+  const qualityAdjustment = calculateQualityAdjustment(qualityMetrics, baseReward);
+
+  const adjustedReward = Math.floor(baseReward * qualityAdjustment.coinMultiplier);
+  const discountedReward = Math.floor(adjustedReward * (1 - qualityAdjustment.stationDiscountRate));
+  const finalReward = Math.max(0, discountedReward + qualityAdjustment.bonusCoins);
 
   let penalty = 0;
   if (mismatches.length > 0) {
@@ -52,17 +64,22 @@ export function calculateDispatchResult(
   }
 
   const reputationChange = success
-    ? GAME_CONFIG.REPUTATION_PER_SUCCESS
+    ? GAME_CONFIG.REPUTATION_PER_SUCCESS + (qualityMetrics.qualityScore >= 70 ? 3 : 0)
     : GAME_CONFIG.REPUTATION_PER_FAIL;
 
   return {
     success,
     matchRate,
-    reward,
+    reward: finalReward,
     penalty,
     mismatches,
     correctItems,
     reputationChange,
+    baseReward,
+    qualityAdjustment,
+    qualityMetrics,
+    finalReward,
+    inspectionResult,
   };
 }
 
